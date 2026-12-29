@@ -1,1 +1,201 @@
+name: Deploy App to GitHub Pages (with Unit PWA Icon)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build for GitHub Pages
+        run: npx vite build --base=./
+
+      - name: Generate Unit-Specific PWA Manifest, Icons and Service Worker
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          python3 - <<'PY'
+          import os, json, zlib, struct, re
+
+          dist = "dist"
+          index_path = os.path.join(dist, "index.html")
+          repo = os.environ.get("REPO_NAME") or os.environ.get("GITHUB_REPOSITORY", "PCII-Lab").split("/")[-1]
+          html = open(index_path, encoding="utf-8").read()
+
+          m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+          app_name = re.sub(r"\s+", " ", m.group(1)).strip() if m else repo
+
+          PALETTE = {
+              "1": (16, 185, 129),   # Emerald (UE 01)
+              "2": (245, 158, 11),   # Amber   (UE 02)
+              "3": (56, 189, 248),   # Sky     (UE 03)
+              "4": (168, 85, 247),   # Violet  (UE 04)
+              "5": (244, 63, 94),    # Rose    (UE 05)
+              "6": (251, 146, 60),   # Orange  (UE 06)
+              "7": (132, 204, 22),   # Lime    (UE 07)
+          }
+          KEYWORDS = [
+              ("1", r"unit|gas|intro|energy"),
+              ("2", r"nucleus|spectra|rydberg|decay"),
+              ("3", r"quantum|box|scale|shell|orbital"),
+              ("4", r"symmetr|bond|mo_|huckel|crystal"),
+              ("5", r"nmr|ir_|vibra|rotat|spectro"),
+              ("6", r"solid|lattice|kinet|thermo"),
+          ]
+
+          unit_num = None
+          for text in (repo, app_name, html):
+              hit = re.search(r"(?:^|[^a-zA-Z])(?:UE|UNIT|U)[\s._-]*0?([1-9])(?:\b|[^0-9])", text, re.I)
+              if hit:
+                  unit_num = hit.group(1)
+                  break
+          if not unit_num:
+              combo = f"{repo} {app_name}".lower()
+              for u, pat in KEYWORDS:
+                  if re.search(pat, combo):
+                      unit_num = u
+                      break
+
+          label = f"U{unit_num}" if unit_num else "PC"
+          accent = PALETTE.get(unit_num, (99, 102, 241))  # Fallback Indigo
+          short_name = f"PC2 UE0{unit_num}" if unit_num else (repo.replace("_", " ")[:12].strip() or "PC2 Lab")
+
+          FONT = {
+              "U": ["10001","10001","10001","10001","10001","10001","01110"],
+              "P": ["11110","10001","10001","11110","10000","10000","10000"],
+              "C": ["01110","10001","10000","10000","10000","10001","01110"],
+              "1": ["00100","01100","00100","00100","00100","00100","01110"],
+              "2": ["01110","10001","00001","00110","01000","10000","11111"],
+              "3": ["11110","00001","00001","01110","00001","00001","11110"],
+              "4": ["00010","00110","01010","10010","11111","00010","00010"],
+              "5": ["11111","10000","11110","00001","00001","10001","01110"],
+              "6": ["01110","10000","11110","10001","10001","10001","01110"],
+              "7": ["11111","00001","00010","00100","01000","01000","01000"],
+              "8": ["01110","10001","10001","01110","10001","10001","01110"],
+              "9": ["01110","10001","10001","01111","00001","00001","01110"],
+          }
+
+          def make_png(size):
+              g1, g2 = FONT.get(label[0], FONT["P"]), FONT.get(label[1], FONT["C"])
+              grid = [g1[r] + "0" + g2[r] for r in range(7)]
+              bg, card, fg, acc = (15, 23, 42, 255), (30, 41, 59, 255), (248, 250, 252, 255), accent + (255,)
+              pad, bw = int(size * 0.08), max(4, int(size * 0.045))
+              inner = pad + bw
+              cell = int(size * 0.052)
+              tw, th = 11 * cell, 7 * cell
+              tx0, ty0 = (size - tw) // 2, (size - th) // 2 - int(size * 0.03)
+              bar_y0, bar_y1 = size - inner - int(size * 0.10), size - inner - int(size * 0.055)
+              bar_x0, bar_x1 = int(size * 0.28), size - int(size * 0.28)
+              rows = bytearray()
+              for y in range(size):
+                  rows.append(0)
+                  in_yo, in_yi = pad <= y < size - pad, inner <= y < size - inner
+                  in_ty = ty0 <= y < ty0 + th
+                  gr = (y - ty0) // cell if in_ty else -1
+                  in_by = bar_y0 <= y < bar_y1
+                  for x in range(size):
+                      if in_ty and tx0 <= x < tx0 + tw and grid[gr][(x - tx0) // cell] == "1":
+                          c = fg
+                      elif in_by and bar_x0 <= x < bar_x1:
+                          c = acc
+                      elif in_yo and pad <= x < size - pad:
+                          c = card if (in_yi and inner <= x < size - inner) else acc
+                      else:
+                          c = bg
+                      rows.extend(c)
+              def chunk(t, b):
+                  return struct.pack(">I", len(b)) + t + b + struct.pack(">I", zlib.crc32(t + b) & 0xffffffff)
+              ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+              return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b"")
+
+          for sz in (192, 512):
+              icon_file = os.path.join(dist, f"icon-{sz}.png")
+              if not os.path.exists(icon_file):
+                  open(icon_file, "wb").write(make_png(sz))
+
+          manifest_path = os.path.join(dist, "manifest.webmanifest")
+          if not os.path.exists(manifest_path):
+              manifest = {
+                  "id": "./",
+                  "name": app_name,
+                  "short_name": short_name,
+                  "start_url": "./",
+                  "scope": "./",
+                  "display": "standalone",
+                  "background_color": "#f8fafc",
+                  "theme_color": "#0f172a",
+                  "icons": [
+                      {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                      {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+                  ]
+              }
+              open(manifest_path, "w", encoding="utf-8").write(json.dumps(manifest, indent=2, ensure_ascii=False))
+
+          sw_path = os.path.join(dist, "sw.js")
+          if not os.path.exists(sw_path):
+              open(sw_path, "w", encoding="utf-8").write(
+                  "self.addEventListener('install', () => self.skipWaiting());\n"
+                  "self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));\n"
+                  "self.addEventListener('fetch', e => {\n"
+                  "  if (e.request.method === 'GET' && e.request.url.startsWith(self.location.origin)) {\n"
+                  "    e.respondWith(fetch(e.request));\n"
+                  "  }\n"
+                  "});\n"
+              )
+
+          inject = ""
+          if 'rel="manifest"' not in html and "rel='manifest'" not in html:
+              inject += '  <link rel="manifest" href="./manifest.webmanifest" />\n'
+              inject += '  <meta name="theme-color" content="#0f172a" />\n'
+              inject += '  <link rel="apple-touch-icon" href="./icon-192.png" />\n'
+          if "serviceWorker.register" not in html:
+              inject += "  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));}</script>\n"
+
+          if inject:
+              html = re.sub(r"</head>", lambda _: inject + "</head>", html, count=1, flags=re.I)
+              open(index_path, "w", encoding="utf-8").write(html)
+
+          print(f"PWA generated: label={label}, short_name={short_name}, accent={accent}")
+          PY
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 
