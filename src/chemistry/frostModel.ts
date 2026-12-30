@@ -9,8 +9,9 @@ import type { OrbitalOccupancy } from './moModel';
 
 export interface FrostVertex {
   m: number;
+  n: number;
   angleDeg: number;     // m * 360 / n - 90
-  sinArgExpr: string;   // e.g. "72° − 90°"
+  sinArgExpr: string;   // exact unrounded expression e.g. "1 × 360°/7 − 90°"
   heightB: number;      // h_m = 2 * sin(angleDeg)
   partnerM: number | null; // mirror degenerate partner (n - m) when distinct
   svgX: number;         // normalized unit-circle coordinate cos(angle)
@@ -99,12 +100,12 @@ export function computeFrostCircle(nInput: number, piElectronsInput: number): Fr
     const angleRad = (angleDeg * Math.PI) / 180;
     const heightB = roundTo(2 * Math.sin(angleRad), 6);
     const partner = m === 0 || (n % 2 === 0 && m === n / 2) ? null : n - m;
-    const stepStr = Number.isInteger(rawStep) ? `${rawStep}°` : `${roundTo(rawStep, 1)}°`;
 
     vertices.push({
       m,
+      n,
       angleDeg: roundTo(angleDeg, 2),
-      sinArgExpr: `${stepStr} ${MINUS} 90°`,
+      sinArgExpr: `${m} × 360°/${n} ${MINUS} 90°`,
       heightB,
       partnerM: partner,
       svgX: roundTo(Math.cos(angleRad), 6),
@@ -226,5 +227,5 @@ export function computeFrostCircle(nInput: number, piElectronsInput: number): Fr
 
 export function formatFrostFormulaReadout(v: FrostVertex): string {
   const mLabel = v.partnerM !== null ? `m = ${Math.min(v.m, v.partnerM)} & ${Math.max(v.m, v.partnerM)}` : `m = ${v.m}`;
-  return `${mLabel}: 2·sin(${v.sinArgExpr}) = ${formatSigned(v.heightB, 3, true)} B`;
+  return `${mLabel}: 2 × sin(${v.sinArgExpr}) = ${formatSigned(v.heightB, 3, true)} B`;
 }

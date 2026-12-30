@@ -352,12 +352,26 @@ function Molecule3DSymmetryViewport({
 
   items.sort((a, b) => a.depth - b.depth);
 
+  const angleDiff = (a: number, b: number) =>
+    Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  const isPrincipalAxisAligned =
+    angleDiff(camera.yaw, molecule.principalAxisView.yaw) < 0.04 &&
+    Math.abs(camera.pitch - molecule.principalAxisView.pitch) < 0.04;
+
   return (
     <div className="relative bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
       <div className="absolute top-3 left-3 z-10 pointer-events-none flex items-center gap-1.5 text-[11px] font-medium text-slate-600 bg-white/85 backdrop-blur-xs border border-slate-200/80 rounded-md px-2.5 py-1">
         <Move3d className="w-3.5 h-3.5 text-violet-700" aria-hidden="true" />
         <span>Drag to orbit 3D</span>
       </div>
+      {isPrincipalAxisAligned && (
+        <div
+          role="status"
+          className="absolute top-3 right-3 z-10 pointer-events-none text-[11px] font-semibold text-violet-900 bg-violet-50/95 backdrop-blur-xs border border-violet-300 rounded-md px-2.5 py-1"
+        >
+          <ChemText text={molecule.principalAxisView.badgeLabel} />
+        </div>
+      )}
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
@@ -554,22 +568,33 @@ export function SymmetryModule() {
           {/* Camera preset buttons */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-slate-500 mr-1">Camera:</span>
-            {(
-              [
-                { id: 'iso', label: '3D' },
-                { id: 'top', label: 'Top (along principal axis)' },
-                { id: 'side', label: 'Side' },
-              ] as const
-            ).map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => setCamera(CAMERA_PRESETS[preset.id])}
-                className="min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
-              >
-                {preset.label}
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={() => setCamera(CAMERA_PRESETS.iso)}
+              className="min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+            >
+              3D
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setCamera({
+                  yaw: molecule.principalAxisView.yaw,
+                  pitch: molecule.principalAxisView.pitch,
+                })
+              }
+              className="min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-semibold text-violet-900 bg-violet-50 hover:bg-violet-100 border border-violet-300 rounded-lg transition-colors cursor-pointer"
+            >
+              <ChemText text={molecule.principalAxisView.shortLabel} />{' '}
+              <span className="font-normal text-violet-700">(Principal axis)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCamera(CAMERA_PRESETS.side)}
+              className="min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+            >
+              Side
+            </button>
             <button
               type="button"
               onClick={() => {

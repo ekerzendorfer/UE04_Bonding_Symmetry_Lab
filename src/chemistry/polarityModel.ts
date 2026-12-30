@@ -38,8 +38,8 @@ export function computeAb2Polarity(angleDegInput: number, bondDipoleInput: numbe
 
   const mu1: Vec2 = { x: b1Unit.x * bondDipole, y: b1Unit.y * bondDipole };
   const mu2: Vec2 = { x: b2Unit.x * bondDipole, y: b2Unit.y * bondDipole };
-  const muNet: Vec2 = { x: roundTo(mu1.x + mu2.x, 5), y: roundTo(mu1.y + mu2.y, 5) };
-  const muNetMagnitude = roundTo(2 * bondDipole * Math.cos(halfRad), 4);
+  const muNet: Vec2 = { x: roundTo(mu1.x + mu2.x, 6), y: roundTo(mu1.y + mu2.y, 6) };
+  const muNetMagnitude = roundTo(2 * bondDipole * Math.cos(halfRad), 6);
 
   return {
     angleDeg,
@@ -69,9 +69,9 @@ export function computeAb3Polarity(tiltDegInput: number, bondDipoleInput: number
   const bondDipole = Math.min(2.5, Math.max(0.5, bondDipoleInput));
   const rad = (tiltDeg * Math.PI) / 180;
 
-  const inPlaneComponent = roundTo(bondDipole * Math.cos(rad), 4);
-  const verticalComponentEach = roundTo(bondDipole * Math.sin(rad), 4);
-  const muNetMagnitude = roundTo(3 * bondDipole * Math.sin(rad), 4);
+  const inPlaneComponent = roundTo(bondDipole * Math.cos(rad), 6);
+  const verticalComponentEach = roundTo(bondDipole * Math.sin(rad), 6);
+  const muNetMagnitude = roundTo(3 * bondDipole * Math.sin(rad), 6);
 
   return {
     tiltDeg,
@@ -135,7 +135,8 @@ export interface MethaneSeriesEntry {
   pointGroup: string;
   substituents: readonly ['H' | 'Cl', 'H' | 'Cl', 'H' | 'Cl', 'H' | 'Cl'];
   idealDeltaMu: number;      // 0.00, 1.00, 1.15, 1.00, 0.00
-  experimentalDebye: number; // 0.00, 1.87, 1.60, 1.04, 0.00
+  experimentalDebye: number; // 0.00, 1.87, 1.62, 1.04, 0.00
+  experimentalLabel: string; // e.g. '1.62 ± 0.02 D'
   netVector3D: Vec3;
   bondVectors3D: readonly { id: string; element: 'H' | 'Cl'; dir: Vec3 }[];
 }
@@ -150,13 +151,25 @@ const TET_UNIT_DIRS: readonly Vec3[] = [
 
 const METHANE_META: Record<
   0 | 1 | 2 | 3 | 4,
-  { formula: string; name: string; pointGroup: string; expD: number }
+  { formula: string; name: string; pointGroup: string; expD: number; expLabel: string }
 > = {
-  0: { formula: 'CH₄', name: 'Methane', pointGroup: 'T_d', expD: 0.0 },
-  1: { formula: 'CH₃Cl', name: 'Chloromethane', pointGroup: 'C₃ᵥ', expD: 1.87 },
-  2: { formula: 'CH₂Cl₂', name: 'Dichloromethane', pointGroup: 'C₂ᵥ', expD: 1.6 },
-  3: { formula: 'CHCl₃', name: 'Chloroform', pointGroup: 'C₃ᵥ', expD: 1.04 },
-  4: { formula: 'CCl₄', name: 'Tetrachloromethane', pointGroup: 'T_d', expD: 0.0 },
+  0: { formula: 'CH₄', name: 'Methane', pointGroup: 'T_d', expD: 0.0, expLabel: '0.00 D' },
+  1: { formula: 'CH₃Cl', name: 'Chloromethane', pointGroup: 'C₃ᵥ', expD: 1.87, expLabel: '1.87 D' },
+  2: {
+    formula: 'CH₂Cl₂',
+    name: 'Dichloromethane',
+    pointGroup: 'C₂ᵥ',
+    expD: 1.62,
+    expLabel: '1.62 ± 0.02 D',
+  },
+  3: { formula: 'CHCl₃', name: 'Chloroform', pointGroup: 'C₃ᵥ', expD: 1.04, expLabel: '1.04 D' },
+  4: {
+    formula: 'CCl₄',
+    name: 'Tetrachloromethane',
+    pointGroup: 'T_d',
+    expD: 0.0,
+    expLabel: '0.00 D',
+  },
 };
 
 export function computeMethaneSeriesStep(clCount: 0 | 1 | 2 | 3 | 4): MethaneSeriesEntry {
@@ -195,6 +208,7 @@ export function computeMethaneSeriesStep(clCount: 0 | 1 | 2 | 3 | 4): MethaneSer
     substituents: subs,
     idealDeltaMu,
     experimentalDebye: meta.expD,
+    experimentalLabel: meta.expLabel,
     netVector3D: { x: roundTo(nx, 4), y: roundTo(ny, 4), z: roundTo(nz, 4) },
     bondVectors3D,
   };

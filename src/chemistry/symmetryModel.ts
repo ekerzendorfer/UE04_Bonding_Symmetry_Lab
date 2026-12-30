@@ -6,6 +6,7 @@
 
 import {
   type Vec3,
+  cameraLookingAlongAxis,
   dist3,
   invertThroughOrigin,
   lerp3,
@@ -63,12 +64,20 @@ export interface FlowchartStep {
   answer: string;
 }
 
+export interface PrincipalAxisView {
+  yaw: number;
+  pitch: number;
+  shortLabel: string;
+  badgeLabel: string;
+}
+
 export interface SymmetryMoleculeSpec {
   id: SymmetryMoleculeId;
   formula: string;
   name: string;
   geometryName: string;
   pointGroup: string;
+  principalAxisView: PrincipalAxisView;
   atoms: readonly Atom3D[];
   bonds: readonly Bond3D[];
   elements: readonly SymmetryElementSpec[];
@@ -118,6 +127,11 @@ export const SYMMETRY_MOLECULES: readonly SymmetryMoleculeSpec[] = [
     name: 'Water',
     geometryName: 'Bent (104.5°)',
     pointGroup: 'C₂ᵥ',
+    principalAxisView: {
+      ...cameraLookingAlongAxis({ x: 0, y: 0, z: 1 }),
+      shortLabel: 'Along C₂',
+      badgeLabel: 'Viewing along C₂ (z bisector)',
+    },
     atoms: [
       { id: 'O', element: 'O', label: 'O', pos: { x: 0, y: 0, z: H2O_OZ } },
       {
@@ -186,6 +200,11 @@ export const SYMMETRY_MOLECULES: readonly SymmetryMoleculeSpec[] = [
     name: 'cis-1,2-Dichloroethene',
     geometryName: 'Planar alkene (cis)',
     pointGroup: 'C₂ᵥ',
+    principalAxisView: {
+      ...cameraLookingAlongAxis({ x: 0, y: 0, z: 1 }),
+      shortLabel: 'Along C₂',
+      badgeLabel: 'Viewing along C₂ (C=C bisector)',
+    },
     atoms: [
       { id: 'C1', element: 'C', label: 'C₁', pos: { x: -0.67, y: 0, z: 0 } },
       { id: 'C2', element: 'C', label: 'C₂', pos: { x: 0.67, y: 0, z: 0 } },
@@ -250,6 +269,11 @@ export const SYMMETRY_MOLECULES: readonly SymmetryMoleculeSpec[] = [
     name: 'trans-1,2-Dichloroethene',
     geometryName: 'Planar alkene (trans)',
     pointGroup: 'C₂ₕ',
+    principalAxisView: {
+      ...cameraLookingAlongAxis({ x: 0, y: 0, z: 1 }),
+      shortLabel: 'Along C₂',
+      badgeLabel: 'Viewing along C₂ (perpendicular to plane)',
+    },
     atoms: [
       { id: 'C1', element: 'C', label: 'C₁', pos: { x: -0.67, y: 0, z: 0 } },
       { id: 'C2', element: 'C', label: 'C₂', pos: { x: 0.67, y: 0, z: 0 } },
@@ -311,6 +335,11 @@ export const SYMMETRY_MOLECULES: readonly SymmetryMoleculeSpec[] = [
     name: 'Phosphorus trifluoride',
     geometryName: 'Trigonal pyramidal',
     pointGroup: 'C₃ᵥ',
+    principalAxisView: {
+      ...cameraLookingAlongAxis({ x: 0, y: 0, z: 1 }),
+      shortLabel: 'Along C₃',
+      badgeLabel: 'Viewing along C₃ (principal axis)',
+    },
     atoms: [
       { id: 'P', element: 'P', label: 'P', pos: { x: 0, y: 0, z: 0.48 } },
       { id: 'F1', element: 'F', label: 'F₁', pos: trigPos(1.32, 0, -0.32) },
@@ -361,6 +390,11 @@ export const SYMMETRY_MOLECULES: readonly SymmetryMoleculeSpec[] = [
     name: 'Boron trichloride',
     geometryName: 'Trigonal planar (120°)',
     pointGroup: 'D₃ₕ',
+    principalAxisView: {
+      ...cameraLookingAlongAxis({ x: 0, y: 0, z: 1 }),
+      shortLabel: 'Along C₃',
+      badgeLabel: 'Viewing along C₃ (perpendicular to plane)',
+    },
     atoms: [
       { id: 'B', element: 'B', label: 'B', pos: { x: 0, y: 0, z: 0 } },
       { id: 'Cl1', element: 'Cl', label: 'Cl₁', pos: trigPos(1.48, 0, 0) },
@@ -430,6 +464,11 @@ export const SYMMETRY_MOLECULES: readonly SymmetryMoleculeSpec[] = [
     name: 'Ethene',
     geometryName: 'Planar alkene',
     pointGroup: 'D₂ₕ',
+    principalAxisView: {
+      ...cameraLookingAlongAxis({ x: 0, y: 0, z: 1 }),
+      shortLabel: 'Along C₂',
+      badgeLabel: 'Viewing along C₂ (perpendicular to plane)',
+    },
     atoms: [
       { id: 'C1', element: 'C', label: 'C₁', pos: { x: -0.67, y: 0, z: 0 } },
       { id: 'C2', element: 'C', label: 'C₂', pos: { x: 0.67, y: 0, z: 0 } },
@@ -511,6 +550,11 @@ export const SYMMETRY_MOLECULES: readonly SymmetryMoleculeSpec[] = [
     name: 'Xenon tetrafluoride',
     geometryName: 'Square planar (90°)',
     pointGroup: 'D₄ₕ',
+    principalAxisView: {
+      ...cameraLookingAlongAxis({ x: 0, y: 0, z: 1 }),
+      shortLabel: 'Along C₄',
+      badgeLabel: 'Viewing along C₄ (perpendicular to plane)',
+    },
     atoms: [
       { id: 'Xe', element: 'Xe', label: 'Xe', pos: { x: 0, y: 0, z: 0 } },
       { id: 'F1', element: 'F', label: 'F₁', pos: { x: 1.48, y: 0, z: 0 } },
@@ -590,6 +634,11 @@ export const SYMMETRY_MOLECULES: readonly SymmetryMoleculeSpec[] = [
     name: 'Methane',
     geometryName: 'Tetrahedral (109.5°)',
     pointGroup: 'T_d',
+    principalAxisView: {
+      ...cameraLookingAlongAxis({ x: 1, y: 1, z: 1 }),
+      shortLabel: 'Along C₃',
+      badgeLabel: 'Viewing along C₃ (C–H₁ bond)',
+    },
     atoms: [
       { id: 'C', element: 'C', label: 'C', pos: { x: 0, y: 0, z: 0 } },
       { id: 'H1', element: 'H', label: 'H₁', pos: { x: TET_A, y: TET_A, z: TET_A } },
@@ -650,6 +699,11 @@ export const SYMMETRY_MOLECULES: readonly SymmetryMoleculeSpec[] = [
     name: 'Sulfur hexafluoride',
     geometryName: 'Octahedral (90°)',
     pointGroup: 'O_h',
+    principalAxisView: {
+      ...cameraLookingAlongAxis({ x: 0, y: 0, z: 1 }),
+      shortLabel: 'Along C₄',
+      badgeLabel: 'Viewing along C₄ (F₅–S–F₆ axis)',
+    },
     atoms: [
       { id: 'S', element: 'S', label: 'S', pos: { x: 0, y: 0, z: 0 } },
       { id: 'F1', element: 'F', label: 'F₁', pos: { x: 1.45, y: 0, z: 0 } },
@@ -722,6 +776,11 @@ export const SYMMETRY_MOLECULES: readonly SymmetryMoleculeSpec[] = [
     name: 'Carbon dioxide',
     geometryName: 'Linear (180°)',
     pointGroup: 'D_∞h',
+    principalAxisView: {
+      ...cameraLookingAlongAxis({ x: 0, y: 0, z: 1 }),
+      shortLabel: 'Along C_∞',
+      badgeLabel: 'Viewing along C_∞ (O=C=O axis)',
+    },
     atoms: [
       { id: 'C', element: 'C', label: 'C', pos: { x: 0, y: 0, z: 0 } },
       { id: 'O1', element: 'O', label: 'O₁', pos: { x: 0, y: 0, z: 1.42 } },

@@ -677,16 +677,21 @@ export function FrostModule() {
             />
 
             {/* Tap-to-inspect DEG calculator formula readout */}
-            <div className="bg-violet-50/70 border border-violet-200 rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div className="text-xs sm:text-sm text-violet-950">
-                <span className="font-semibold">Calculator formula (DEG mode): </span>
-                <span className="font-mono font-semibold tabular-nums">
-                  {formatFrostFormulaReadout(inspectedVertex)}
+            <div className="bg-violet-50/70 border border-violet-200 rounded-lg px-4 py-3 space-y-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                <div className="text-xs sm:text-sm text-violet-950">
+                  <span className="font-semibold">Calculator formula (DEG mode): </span>
+                  <span className="font-mono font-semibold tabular-nums">
+                    {formatFrostFormulaReadout(inspectedVertex)}
+                  </span>
+                </div>
+                <span className="text-xs font-mono text-violet-800 tabular-nums shrink-0">
+                  h<sub>m</sub> = 2 × sin(m × 360°/{n} {MINUS} 90°)
                 </span>
               </div>
-              <span className="text-xs font-mono text-violet-800 tabular-nums">
-                h<sub>m</sub> = 2·sin(m·360°/{n} {MINUS} 90°)
-              </span>
+              <p className="text-[11px] sm:text-xs text-violet-900/90">
+                Keep <span className="font-mono">360/n</span> unrounded in DEG mode; round only the final height.
+              </p>
             </div>
 
             {/* Summary metrics */}
@@ -705,8 +710,11 @@ export function FrostModule() {
                 </dd>
               </div>
               <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2.5">
-                <dt className="text-slate-500">Total π energy (E {MINUS} nα)</dt>
+                <dt className="text-slate-500">
+                  Total π energy (E<sub>π</sub> {MINUS} N<sub>π</sub>α)
+                </dt>
                 <dd className="font-mono font-semibold text-sm text-slate-900 tabular-nums mt-0.5">
+                  E<sub>π</sub> {MINUS} {result.piElectrons}α ={' '}
                   {formatSigned(result.totalPiEnergyB, 3, true)} B
                 </dd>
               </div>

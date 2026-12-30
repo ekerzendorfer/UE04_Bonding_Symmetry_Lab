@@ -473,9 +473,26 @@ function MoDiagramCanvas({
             </div>
           </dl>
 
-          <p className="text-xs text-slate-600 leading-relaxed">
-            <ChemText text={state.species.note} />
-          </p>
+          {!state.isPhysicalOrdering && state.whatIfExplanation && (
+            <div
+              role="status"
+              className="rounded-lg bg-amber-50 border border-amber-300 px-3 py-2.5 text-xs text-amber-950 leading-relaxed space-y-1"
+            >
+              <p className="font-semibold text-amber-900">
+                What-if Ordering Active (Hypothetical)
+              </p>
+              <p>
+                <ChemText text={state.whatIfExplanation} />
+              </p>
+            </div>
+          )}
+
+          <div className="rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2.5 text-xs text-slate-700 leading-relaxed space-y-1">
+            <p className="font-semibold text-slate-900">Physical Ground-State Reference</p>
+            <p>
+              <ChemText text={state.species.note} />
+            </p>
+          </div>
         </div>
       )}
     </div>
@@ -914,14 +931,30 @@ export function MoModule() {
               </div>
             </dl>
 
+            {!primaryState.isPhysicalOrdering && primaryState.whatIfExplanation && (
+              <div
+                role="status"
+                className="rounded-lg bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 leading-relaxed space-y-1"
+              >
+                <p className="font-semibold text-amber-900">
+                  What-if Ordering Active (Hypothetical)
+                </p>
+                <p>
+                  <ChemText text={primaryState.whatIfExplanation} />
+                </p>
+              </div>
+            )}
+
             <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-700 leading-relaxed">
-              <p className="font-semibold text-slate-900 mb-1">Why 2s–2p mixing matters</p>
+              <p className="font-semibold text-slate-900 mb-1">
+                Physical Ground-State Reference · Why 2s–2p mixing matters
+              </p>
               <p>
                 When the atomic 2s–2p gap is small (Li₂–N₂), σ(2s) and σ(2p) orbitals mix, pushing
                 2σ<sub>g</sub>(2p) above 1π<sub>u</sub>(2p). In <strong>B₂</strong> (6 val. e⁻),
-                that inversion makes the ground state <strong>paramagnetic</strong> (2 unpaired e⁻);
-                in <strong>C₂</strong> (8 val. e⁻), it makes the ground state{' '}
-                <strong>diamagnetic</strong>.
+                that inversion makes real B₂ <strong>paramagnetic</strong> (2 unpaired e⁻); in this
+                simplified qualitative MO model for <strong>C₂</strong> (8 val. e⁻), it gives a{' '}
+                <strong>diamagnetic</strong> filling.
               </p>
             </div>
           </div>

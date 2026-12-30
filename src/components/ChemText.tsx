@@ -4,7 +4,7 @@ import { Fragment } from 'react';
  * Renders chemical/symmetry notation containing ASCII subscript tokens
  * such as σ_h, σ_v, σ_d, 1σ_g, 1π_u, T_d, O_h, D_∞h with real HTML <sub> tags.
  */
-const SUB_TOKEN_REGEX = /_(∞h|[hvgdun])/g;
+const SUB_TOKEN_REGEX = /_(∞h|∞|[hvgdun])/g;
 
 export function ChemText({ text }: { text: string }) {
   const parts: Array<{ value: string; sub: boolean }> = [];

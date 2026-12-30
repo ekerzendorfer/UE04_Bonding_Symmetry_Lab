@@ -154,8 +154,26 @@ export function projectOrthographic(
   };
 }
 
+/**
+ * Computes orthographic camera angles (yaw, pitch) so the camera looks straight down
+ * the given 3D axis vector toward the origin (making the axis project to the viewport center).
+ */
+export function cameraLookingAlongAxis(axis: Vec3): CameraAngles {
+  const u = norm3(axis);
+  const clampedZ = Math.max(-1, Math.min(1, u.z));
+  const pitch =
+    Math.abs(clampedZ) > 0.9999
+      ? clampedZ >= 0
+        ? Math.PI / 2 - 0.004
+        : -Math.PI / 2 + 0.004
+      : Math.asin(clampedZ);
+  const horiz = Math.hypot(u.x, u.y);
+  const yaw = horiz < 1e-6 ? 0 : Math.atan2(-u.x, -u.y);
+  return { yaw, pitch };
+}
+
 export const CAMERA_PRESETS: Record<'iso' | 'top' | 'side', CameraAngles> = {
   iso: { yaw: 0.58, pitch: 0.42 },
-  top: { yaw: 0, pitch: Math.PI / 2 - 0.01 },
+  top: { yaw: 0, pitch: Math.PI / 2 - 0.004 },
   side: { yaw: 0.08, pitch: 0.04 },
 };

@@ -110,7 +110,7 @@ export const MO_SPECIES_LIST: readonly MoSpeciesSpec[] = [
     rightAtom: 'Be',
     valenceElectrons: 4,
     physicalOrdering: 'pi_below_sigma',
-    note: 'Equal bonding and antibonding 2s electrons give nominal bond order b = 0.',
+    note: 'Within this simplified single-configuration MO model, equal bonding and antibonding 2s electrons give b = 0 and predict no covalent bond. Real Be₂ actually has a very weakly bound ground state (spectroscopically observed; Merritt et al., Science 2009, PubMed 19460963) due to electron correlation beyond this simple diagram.',
   },
   {
     id: 'B2',
@@ -121,7 +121,7 @@ export const MO_SPECIES_LIST: readonly MoSpeciesSpec[] = [
     rightAtom: 'B',
     valenceElectrons: 6,
     physicalOrdering: 'pi_below_sigma',
-    note: 'Showcase for 2s–2p mixing: 1π_u lies below 2σ_g, making B₂ paramagnetic (2 unpaired e⁻).',
+    note: 'Showcase for 2s–2p mixing: 1π_u lies below 2σ_g, making real B₂ paramagnetic (2 unpaired e⁻).',
   },
   {
     id: 'C2',
@@ -132,7 +132,7 @@ export const MO_SPECIES_LIST: readonly MoSpeciesSpec[] = [
     rightAtom: 'C',
     valenceElectrons: 8,
     physicalOrdering: 'pi_below_sigma',
-    note: 'Four electrons fill 1π_u (2p) — diamagnetic with two π bonds and zero net σ bond!',
+    note: 'Within this simplified qualitative MO model, four electrons fill 1π_u (2p) to give b = 2.0 (diamagnetic, two π bonds and zero net σ bond). Real C₂ has significant multireference character beyond a single-configuration picture.',
   },
   {
     id: 'N2',
@@ -316,6 +316,7 @@ export interface ComputedMoState {
   unpaired: number;
   magnetism: 'Paramagnetic' | 'Diamagnetic';
   configurationString: string;
+  whatIfExplanation: string | null;
 }
 
 export function computeMoState(
@@ -374,10 +375,34 @@ export function computeMoState(
     .map((l) => `${l.shortTag}${superscriptMap[l.electronsInLevel] ?? l.electronsInLevel}`)
     .join(' ');
 
+  const isPhysicalOrdering = ordering === species.physicalOrdering;
+  let whatIfExplanation: string | null = null;
+
+  if (!isPhysicalOrdering) {
+    if (species.id === 'B2') {
+      whatIfExplanation =
+        'Hypothetical prediction shown above: 0 unpaired e⁻ (diamagnetic). Real experimental B₂ is paramagnetic (2 unpaired e⁻), which confirms that 2s–2p mixing places 1π_u(2p) below 2σ_g(2p).';
+    } else if (species.id === 'C2') {
+      whatIfExplanation =
+        'Hypothetical prediction shown above: 2 unpaired e⁻ (paramagnetic) in 1π_u(2p). Within this simplified qualitative MO model, the physical 2s–2p-mixed ordering places 1π_u(2p) below 2σ_g(2p) to give a diamagnetic (0 unpaired e⁻) ground state.';
+    } else {
+      const physical = computeMoState(speciesId, species.physicalOrdering);
+      const physOrderLabel =
+        species.physicalOrdering === 'pi_below_sigma' ? 'π(2p) < σ(2p)' : 'σ(2p) < π(2p)';
+      if (physical.unpaired !== unpaired || physical.magnetism !== magnetism) {
+        whatIfExplanation = `Hypothetical prediction shown above: ${unpaired} unpaired e⁻ (${magnetism.toLowerCase()}). Under the physical ordering (${physOrderLabel}), ${species.formula} has ${physical.unpaired} unpaired e⁻ (${physical.magnetism.toLowerCase()}).`;
+      } else {
+        whatIfExplanation = `Hypothetical ordering active for ${species.formula}: bond order (b = ${bondOrder.toFixed(
+          1
+        )}) and magnetism (${magnetism.toLowerCase()}, ${unpaired} unpaired e⁻) match the physical ordering (${physOrderLabel}), though the bonding 2p level order (and HOMO identity when valence e⁻ = 10) is swapped.`;
+      }
+    }
+  }
+
   return {
     species,
     ordering,
-    isPhysicalOrdering: ordering === species.physicalOrdering,
+    isPhysicalOrdering,
     levels,
     nBonding,
     nAntibonding,
@@ -385,6 +410,7 @@ export function computeMoState(
     unpaired,
     magnetism,
     configurationString,
+    whatIfExplanation,
   };
 }
 

@@ -325,6 +325,18 @@ function RealityCardNh3Nf3Co() {
               and the carbon-centered lone pair (3σ HOMO) nearly cancel the bond polarization —
               pointing slightly from O toward C!
             </div>
+            <p className="text-[11px] text-slate-500 pt-1">
+              Experimental gas-phase dipole moments:{' '}
+              <a
+                href="https://cccbdb.nist.gov/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-slate-300 hover:text-slate-800"
+              >
+                NIST CCCBDB
+              </a>
+              .
+            </p>
           </div>
         </div>
       )}
@@ -629,13 +641,15 @@ export function PolarityModule() {
                 >
                   {(() => {
                     const ax = 160;
-                    const ay = 76;
-                    const bondLen = 96;
+                    const ay = 64;
+                    const bondLen = 90;
                     const b1x = ax + ab2.b1Pos.x * bondLen;
                     const b1y = ay - ab2.b1Pos.y * bondLen;
                     const b2x = ax + ab2.b2Pos.x * bondLen;
                     const b2y = ay - ab2.b2Pos.y * bondLen;
-                    const arrowScale = 44;
+                    // Dynamically scale arrow length so extreme μ_bond = 2.5 at 90° (|μ_net| = 3.536) never clips
+                    const maxGeomExtent = Math.max(2.6, ab2.muNetMagnitude, bondDipole);
+                    const arrowScale = Math.min(44, 138 / maxGeomExtent);
                     const netY = ay - ab2.muNet.y * arrowScale;
 
                     return (
@@ -651,10 +665,10 @@ export function PolarityModule() {
                         {/* Resultant net dipole */}
                         {!ab2.isNonpolar ? (
                           <g>
-                            {drawDipoleArrow(ax, ay, ax, Math.min(212, netY), '#7c3aed', 3.4, true)}
+                            {drawDipoleArrow(ax, ay, ax, netY, '#7c3aed', 3.4, true)}
                             <text
                               x={ax + 12}
-                              y={Math.min(212, netY) - 4}
+                              y={Math.min(212, Math.max(ay + 22, netY - 4))}
                               fontSize="11.5"
                               fontWeight="700"
                               fill="#6d28d9"
@@ -666,18 +680,19 @@ export function PolarityModule() {
                           <g>
                             <rect x="108" y="150" width="104" height="26" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
                             <text x="160" y="167" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#475569">
-                              μ_net = 0
+                              μ<tspan dy="2.5" fontSize="8">net</tspan>
+                              <tspan dy="-2.5"> = 0</tspan>
                             </text>
                           </g>
                         )}
 
                         {/* Atoms */}
-                        <circle cx={ax} cy={ay} r="17" fill="#334155" stroke="#0f172a" strokeWidth="1.5" />
+                        <circle cx={ax} cy={ay} r="16" fill="#334155" stroke="#0f172a" strokeWidth="1.5" />
                         <text x={ax} y={ay + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">A</text>
-                        <circle cx={b1x} cy={b1y} r="15" fill="#0d9488" stroke="#115e59" strokeWidth="1.5" />
-                        <text x={b1x} y={b1y + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">B₁</text>
-                        <circle cx={b2x} cy={b2y} r="15" fill="#0d9488" stroke="#115e59" strokeWidth="1.5" />
-                        <text x={b2x} y={b2y + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">B₂</text>
+                        <circle cx={b1x} cy={b1y} r="14.5" fill="#0d9488" stroke="#115e59" strokeWidth="1.5" />
+                        <text x={b1x} y={b1y + 4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff">B₁</text>
+                        <circle cx={b2x} cy={b2y} r="14.5" fill="#0d9488" stroke="#115e59" strokeWidth="1.5" />
+                        <text x={b2x} y={b2y + 4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff">B₂</text>
                       </>
                     );
                   })()}
@@ -687,42 +702,94 @@ export function PolarityModule() {
                   viewBox="0 0 320 230"
                   className="w-full h-auto block select-none"
                   role="img"
-                  aria-label={`AB3 molecule at pyramidal tilt ${ab3Tilt} degrees showing bond dipoles and net dipole magnitude ${ab3.muNetMagnitude.toFixed(3)}`}
+                  aria-label={`AB3 molecule at pyramidal tilt ${ab3Tilt} degrees showing all three individual bond dipoles and net dipole magnitude ${ab3.muNetMagnitude.toFixed(3)}`}
                 >
                   {(() => {
-                    const ax = 160;
-                    const ay = 78;
+                    const ax = 156;
+                    const ay = 68;
                     const rad = (ab3Tilt * Math.PI) / 180;
                     const r = 92;
-                    // Side projection of 3 outer B atoms
-                    const bLeft = { x: ax - r * Math.cos(rad), y: ay + r * Math.sin(rad) };
-                    const bRight = { x: ax + r * Math.cos(rad), y: ay + r * Math.sin(rad) };
-                    const bFront = { x: ax, y: ay + r * Math.sin(rad) + 18 * Math.cos(rad) };
-                    const arrowScale = 36;
-                    const netLen = ab3.muNetMagnitude * arrowScale;
+                    // Slightly tilted 3D-oblique projection (elev = 22°, azimuths 178° front-left, 298° front-right, 58° back-right)
+                    // so all 3 B atoms and all 3 individual bond-dipole arrows (+→) are distinct from central μ_net
+                    const elev = (22 * Math.PI) / 180;
+                    const sinE = Math.sin(elev);
+                    const cosE = Math.cos(elev);
+
+                    const projectBond = (azDeg: number, lbl: string, isBack: boolean) => {
+                      const az = (azDeg * Math.PI) / 180;
+                      const x3 = Math.cos(rad) * Math.cos(az);
+                      const y3 = Math.cos(rad) * Math.sin(az); // +y3 goes into screen (back)
+                      const z3 = -Math.sin(rad); // -z3 tilts below planar reference
+                      const sx = ax + x3 * r;
+                      const sy = ay - (z3 * cosE + y3 * sinE) * r;
+                      return { sx, sy, lbl, isBack, depth: -y3 };
+                    };
+
+                    const bBack = projectBond(58, 'B₃', true);
+                    const bLeft = projectBond(178, 'B₁', false);
+                    const bRight = projectBond(298, 'B₂', false);
+
+                    // Dynamic scaling for individual bond arrows and resultant μ_net so nothing clips at 35°, μ_bond = 2.5
+                    const bondArrowFrac = 0.52 + ((bondDipole - 0.5) / 2.0) * 0.24; // 0.52..0.76 of bond length
+                    const maxNetExtent = Math.max(2.6, ab3.muNetMagnitude);
+                    const netPxPerMu = Math.min(36, 134 / maxNetExtent);
+                    const netEndY = ay + ab3.muNetMagnitude * netPxPerMu;
 
                     return (
                       <>
                         {/* Horizontal reference plane dashed */}
-                        <line x1="36" y1={ay} x2="284" y2={ay} stroke="#cbd5e1" strokeWidth="1.3" strokeDasharray="4 4" />
-                        <text x="42" y={ay - 6} fontSize="10" fill="#64748b">planar ref (α = 0°)</text>
+                        <line x1="28" y1={ay} x2="292" y2={ay} stroke="#cbd5e1" strokeWidth="1.3" strokeDasharray="4 4" />
+                        <text x="32" y={ay - 8} fontSize="10" fill="#64748b">planar ref (α = 0°)</text>
 
-                        {/* Bonds */}
-                        {[bLeft, bRight, bFront].map((b, i) => (
-                          <line key={i} x1={ax} y1={ay} x2={b.x} y2={b.y} stroke="#94a3b8" strokeWidth="3.6" strokeLinecap="round" />
+                        {/* 1. Back bond B₃ + its distinct foreshortened bond-dipole arrow */}
+                        <line
+                          x1={ax}
+                          y1={ay}
+                          x2={bBack.sx}
+                          y2={bBack.sy}
+                          stroke="#94a3b8"
+                          strokeWidth="3"
+                          strokeDasharray="4 2.5"
+                          strokeLinecap="round"
+                        />
+                        {drawDipoleArrow(
+                          ax,
+                          ay,
+                          ax + (bBack.sx - ax) * Math.min(0.84, bondArrowFrac + 0.08),
+                          ay + (bBack.sy - ay) * Math.min(0.84, bondArrowFrac + 0.08),
+                          '#0f766e',
+                          2.2,
+                          true
+                        )}
+                        <circle cx={bBack.sx} cy={bBack.sy} r="12.5" fill="#14b8a6" stroke="#115e59" strokeWidth="1.4" />
+                        <text x={bBack.sx} y={bBack.sy + 3.5} textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">
+                          {bBack.lbl}
+                        </text>
+
+                        {/* 2. Front bonds B₁ (left) and B₂ (front-right) */}
+                        {[bLeft, bRight].map((b) => (
+                          <g key={b.lbl}>
+                            <line x1={ax} y1={ay} x2={b.sx} y2={b.sy} stroke="#64748b" strokeWidth="3.8" strokeLinecap="round" />
+                            {drawDipoleArrow(
+                              ax,
+                              ay,
+                              ax + (b.sx - ax) * bondArrowFrac,
+                              ay + (b.sy - ay) * bondArrowFrac,
+                              '#0d9488',
+                              2.5,
+                              true
+                            )}
+                          </g>
                         ))}
 
-                        {/* Bond dipole arrows */}
-                        {drawDipoleArrow(ax, ay, ax - 0.65 * (ax - bLeft.x), ay + 0.65 * (bLeft.y - ay), '#0d9488', 2.4, true)}
-                        {drawDipoleArrow(ax, ay, ax + 0.65 * (bRight.x - ax), ay + 0.65 * (bRight.y - ay), '#0d9488', 2.4, true)}
-
-                        {/* Resultant net dipole along symmetry axis */}
+                        {/* 3. Resultant net dipole straight down symmetry axis */}
                         {!ab3.isNonpolar ? (
                           <g>
-                            {drawDipoleArrow(ax, ay, ax, Math.min(216, ay + netLen), '#7c3aed', 3.4, true)}
+                            {drawDipoleArrow(ax, ay, ax, netEndY, '#7c3aed', 3.4, true)}
                             <text
-                              x={ax + 12}
-                              y={Math.min(214, ay + netLen)}
+                              x={ax - 12}
+                              y={Math.min(216, Math.max(ay + 24, netEndY - 2))}
+                              textAnchor="end"
                               fontSize="11.5"
                               fontWeight="700"
                               fill="#6d28d9"
@@ -732,25 +799,22 @@ export function PolarityModule() {
                           </g>
                         ) : (
                           <g>
-                            <rect x="108" y="160" width="104" height="26" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
-                            <text x="160" y="177" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#475569">
-                              μ_net = 0
+                            <rect x="104" y="164" width="104" height="26" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
+                            <text x="156" y="181" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#475569">
+                              μ<tspan dy="2.5" fontSize="8">net</tspan>
+                              <tspan dy="-2.5"> = 0</tspan>
                             </text>
                           </g>
                         )}
 
-                        {/* Atoms */}
-                        <circle cx={ax} cy={ay} r="16" fill="#334155" stroke="#0f172a" strokeWidth="1.5" />
+                        {/* 4. Central atom A and front atoms B₁, B₂ */}
+                        <circle cx={ax} cy={ay} r="15.5" fill="#334155" stroke="#0f172a" strokeWidth="1.5" />
                         <text x={ax} y={ay + 4} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#fff">A</text>
-                        {[
-                          { pt: bLeft, lbl: 'B₁' },
-                          { pt: bRight, lbl: 'B₂' },
-                          { pt: bFront, lbl: 'B₃' },
-                        ].map(({ pt, lbl }) => (
-                          <g key={lbl}>
-                            <circle cx={pt.x} cy={pt.y} r="13.5" fill="#0d9488" stroke="#115e59" strokeWidth="1.5" />
-                            <text x={pt.x} y={pt.y + 4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff">
-                              {lbl}
+                        {[bLeft, bRight].map((b) => (
+                          <g key={`atom-${b.lbl}`}>
+                            <circle cx={b.sx} cy={b.sy} r="13.5" fill="#0d9488" stroke="#115e59" strokeWidth="1.5" />
+                            <text x={b.sx} y={b.sy + 4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff">
+                              {b.lbl}
                             </text>
                           </g>
                         ))}
@@ -775,8 +839,14 @@ export function PolarityModule() {
                 >
                   {(() => {
                     const ox = 160;
-                    const oy = 46;
-                    const s = 46;
+                    const oy = 32;
+                    // Dynamic scaling guaranteeing generous padding inside 320×230 even at 90°, μ_bond = 2.5 (|μ_net| = 3.536)
+                    const availH = 172; // y stays in [32, 204]
+                    const availHalfW = 114; // x stays in [46, 274]
+                    const maxYExtent = Math.max(2.6, Math.abs(ab2.muNet.y));
+                    const maxXExtent = Math.max(1.8, Math.abs(ab2.mu1.x));
+                    const s = Math.min(availH / maxYExtent, availHalfW / maxXExtent);
+
                     // Tip of vector 1
                     const p1x = ox + ab2.mu1.x * s;
                     const p1y = oy - ab2.mu1.y * s;
@@ -795,8 +865,8 @@ export function PolarityModule() {
                         {/* Vector 1 (start -> p1) */}
                         {drawDipoleArrow(ox, oy, p1x, p1y, '#0d9488', 2.8, false)}
                         <text
-                          x={(ox + p1x) / 2 - 14}
-                          y={(oy + p1y) / 2 - 6}
+                          x={Math.max(14, (ox + p1x) / 2 - 16)}
+                          y={Math.max(18, (oy + p1y) / 2 - 6)}
                           fontSize="11"
                           fontWeight="700"
                           fill="#0f766e"
@@ -807,8 +877,8 @@ export function PolarityModule() {
                         {/* Vector 2 shifted tip-to-tail (p1 -> p2) */}
                         {drawDipoleArrow(p1x, p1y, p2x, p2y, '#0284c7', 2.8, false)}
                         <text
-                          x={(p1x + p2x) / 2 + 10}
-                          y={(p1y + p2y) / 2 + 14}
+                          x={Math.max(14, (p1x + p2x) / 2 - 18)}
+                          y={Math.min(220, (p1y + p2y) / 2 + 14)}
                           fontSize="11"
                           fontWeight="700"
                           fill="#0369a1"
@@ -822,12 +892,13 @@ export function PolarityModule() {
                             {drawDipoleArrow(ox, oy, p2x, p2y, '#7c3aed', 3.4, false)}
                             <text
                               x={ox + 10}
-                              y={(oy + p2y) / 2 + 4}
+                              y={Math.min(208, (oy + p2y) / 2 + 4)}
                               fontSize="11.5"
                               fontWeight="700"
                               fill="#6d28d9"
                             >
-                              μ_net = {ab2.muNetMagnitude.toFixed(3)}
+                              μ<tspan dy="2.5" fontSize="8">net</tspan>
+                              <tspan dy="-2.5"> = {ab2.muNetMagnitude.toFixed(3)}</tspan>
                             </text>
                           </g>
                         ) : (
@@ -839,7 +910,9 @@ export function PolarityModule() {
                             fontWeight="700"
                             fill="#0f766e"
                           >
-                            μ₂ returns exactly to Start → μ_net = 0!
+                            μ₂ returns exactly to Start → μ
+                            <tspan dy="2.5" fontSize="8">net</tspan>
+                            <tspan dy="-2.5"> = 0!</tspan>
                           </text>
                         )}
                       </>
@@ -854,56 +927,72 @@ export function PolarityModule() {
                   aria-label="Tip-to-tail vector addition for AB3 showing the three in-plane components closing an equilateral triangle while axial components add"
                 >
                   {(() => {
-                    // Show equilateral triangle cancellation (in-plane) + axial stacking
-                    const triCx = 94;
-                    const triCy = 115;
-                    const side = 46;
-                    const t0 = { x: triCx - side / 2, y: triCy + 22 };
-                    const t1 = { x: triCx + side / 2, y: triCy + 22 };
-                    const t2 = { x: triCx, y: triCy + 22 - side * 0.866 };
+                    // Left: closed equilateral triangle of in-plane xy components (dynamically scaled)
+                    const triCx = 82;
+                    const triCy = 114;
+                    const side = Math.min(82, Math.max(36, ab3.inPlaneComponent * 32));
+                    const triH = side * 0.866;
+                    const t0 = { x: triCx - side / 2, y: triCy + triH / 2 - 4 };
+                    const t1 = { x: triCx + side / 2, y: triCy + triH / 2 - 4 };
+                    const t2 = { x: triCx, y: triCy - triH / 2 - 4 };
 
-                    const axX = 228;
-                    const axStart = 46;
-                    const stepY = Math.max(0, ab3.verticalComponentEach * 44);
+                    // Right: dynamic vertical scaling so extreme 35°, μ_bond = 2.5 (|μ_net| = 4.302) stays 100% inside [42, 200]
+                    const axX = 204;
+                    const axStart = 42;
+                    const availAxialH = 158; // leaves 30px margin below bottom arrowhead inside 230 viewBox
+                    const totalChainSpan = 3 * ab3.verticalComponentEach;
+                    const maxExtent = Math.max(2.6, Math.abs(ab3.muNetMagnitude), totalChainSpan);
+                    const pxPerMu = availAxialH / maxExtent;
+                    const stepY = Math.max(0, ab3.verticalComponentEach * pxPerMu);
+                    const totalY = 3 * stepY;
 
                     return (
                       <>
                         {/* Left: closed triangle of in-plane xy components */}
-                        <text x={triCx} y="24" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#475569">
+                        <text x={triCx} y="22" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#475569">
                           In-plane xy sum = 0
                         </text>
                         {drawDipoleArrow(t0.x, t0.y, t1.x, t1.y, '#0d9488', 2.4, false)}
                         {drawDipoleArrow(t1.x, t1.y, t2.x, t2.y, '#0284c7', 2.4, false)}
                         {drawDipoleArrow(t2.x, t2.y, t0.x, t0.y, '#0f766e', 2.4, false)}
-                        <text x={triCx} y="168" textAnchor="middle" fontSize="10" fill="#64748b">
+                        <text x={triCx} y="176" textAnchor="middle" fontSize="10" fill="#64748b">
                           Closed triangle (120°)
                         </text>
 
-                        <line x1="168" y1="24" x2="168" y2="205" stroke="#e2e8f0" strokeWidth="1.2" />
+                        <line x1="164" y1="22" x2="164" y2="210" stroke="#e2e8f0" strokeWidth="1.2" />
 
                         {/* Right: 3 axial vertical components stacking tip-to-tail */}
-                        <text x="244" y="24" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#6d28d9">
+                        <text x="242" y="22" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#6d28d9">
                           Axial z sum = 3·μ·sin(α)
                         </text>
                         <circle cx={axX} cy={axStart} r="4" fill="#0f172a" />
                         {ab3.isNonpolar ? (
-                          <text x="244" y="114" textAnchor="middle" fontSize="11" fontWeight="700" fill="#475569">
+                          <text x="242" y="114" textAnchor="middle" fontSize="11" fontWeight="700" fill="#475569">
                             α = 0° → all 3 z-parts = 0
                           </text>
                         ) : (
                           <>
                             {drawDipoleArrow(axX, axStart, axX, axStart + stepY, '#0d9488', 2.4, false)}
                             {drawDipoleArrow(axX, axStart + stepY, axX, axStart + 2 * stepY, '#0284c7', 2.4, false)}
-                            {drawDipoleArrow(axX, axStart + 2 * stepY, axX, axStart + 3 * stepY, '#0f766e', 2.4, false)}
-                            {drawDipoleArrow(axX + 26, axStart, axX + 26, axStart + 3 * stepY, '#7c3aed', 3.4, false)}
+                            {drawDipoleArrow(axX, axStart + 2 * stepY, axX, axStart + totalY, '#0f766e', 2.4, false)}
+                            {drawDipoleArrow(axX + 24, axStart, axX + 24, axStart + totalY, '#7c3aed', 3.4, false)}
                             <text
-                              x={axX + 36}
-                              y={axStart + 1.5 * stepY + 4}
+                              x={axX + 34}
+                              y={Math.min(204, axStart + totalY / 2 + 4)}
                               fontSize="11"
                               fontWeight="700"
                               fill="#6d28d9"
                             >
                               {ab3.muNetMagnitude.toFixed(3)}
+                            </text>
+                            <text
+                              x="242"
+                              y="218"
+                              textAnchor="middle"
+                              fontSize="9.5"
+                              fill="#64748b"
+                            >
+                              3 × {ab3.verticalComponentEach.toFixed(2)} = {ab3.muNetMagnitude.toFixed(3)}
                             </text>
                           </>
                         )}
@@ -1198,7 +1287,7 @@ export function PolarityModule() {
                                 {row.idealDeltaMu.toFixed(2)} × Δμ
                               </td>
                               <td className="py-2 pl-2 text-right text-teal-900">
-                                {row.experimentalDebye.toFixed(2)} D
+                                {row.experimentalLabel}
                               </td>
                             </tr>
                           );
@@ -1207,12 +1296,25 @@ export function PolarityModule() {
                     </table>
                   </div>
 
+                  <p className="text-[11px] text-slate-500">
+                    Experimental gas-phase dipole moments:{' '}
+                    <a
+                      href="https://cccbdb.nist.gov/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-slate-300 hover:text-slate-800"
+                    >
+                      NIST CCCBDB
+                    </a>{' '}
+                    (CH₂Cl₂ CAS 75-09-2: 1.62 ± 0.02 D).
+                  </p>
+
                   <p className="text-xs sm:text-sm text-slate-700 bg-amber-50/80 border border-amber-200 rounded-lg p-3 leading-relaxed">
                     <strong>Model vs. reality:</strong> Pure tetrahedral vector addition predicts{' '}
                     <span className="font-mono">CH₂Cl₂ (1.15 Δμ) &gt; CH₃Cl (1.00 Δμ)</span>, yet
                     experimentally <strong>CH₃Cl (1.87 D)</strong> is slightly higher than{' '}
-                    <strong>CH₂Cl₂ (1.60 D)</strong> because mutual induction among multiple Cl
-                    atoms and Cl–C–Cl angle widening reduce the effective C–Cl bond dipole!
+                    <strong>CH₂Cl₂ (1.62 ± 0.02 D)</strong> because mutual induction among multiple
+                    Cl atoms and Cl–C–Cl angle widening reduce the effective C–Cl bond dipole!
                   </p>
                 </div>
               </div>
